@@ -498,6 +498,10 @@ textarea.field__input {
     overflow: hidden;
 }
 
+.dialog__panel:focus {
+    outline: none;
+}
+
 .dialog__panel::before {
     content: "";
     display: block;

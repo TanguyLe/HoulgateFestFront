@@ -42,7 +42,12 @@ class ShotgunContainer extends React.Component {
             shotgunId: null,
             userInfo: {},
             roomsIndexed: {},
+            // An error shown as a toast, instead of a blocking alert
+            flash: null,
         };
+
+        // A shotgun action in flight: a double click must not send it twice
+        this.acting = false;
 
         // Server time minus client time, so the pre-shotgun expiries don't depend on the client's clock
         this.clockOffset = 0;
@@ -52,6 +57,47 @@ class ShotgunContainer extends React.Component {
         this.createShotgun = this.createShotgun.bind(this);
         this.intervalFunction = this.intervalFunction.bind(this);
         this.updateState = this.updateState.bind(this);
+        this.dismissFlash = this.dismissFlash.bind(this);
+    }
+
+    showFlash(text) {
+        clearTimeout(this.flashTimeout);
+        this.setState({ flash: text });
+        this.flashTimeout = setTimeout(this.dismissFlash, 10000);
+    }
+
+    dismissFlash() {
+        clearTimeout(this.flashTimeout);
+        this.setState({ flash: null });
+    }
+
+    /*
+     * Runs one shotgun action (create, complete, cancel) on a room: the room shows as loading
+     * meanwhile, the actions are ignored while another one runs, and the rooms are refreshed after.
+     */
+    runAction(roomId, action) {
+        if (this.acting) return;
+        this.acting = true;
+
+        this.updateState(
+            [this.getRoomUpdater(roomId, { status: ROOM_STATUS_LOADING })],
+            async () => {
+                try {
+                    await action();
+                } catch {
+                    this.showFlash(
+                        "Le serveur ne répond pas : vérifie ta connexion internet et réessaie.",
+                    );
+                } finally {
+                    this.acting = false;
+                }
+                try {
+                    await this.intervalFunction();
+                } catch {
+                    // The next periodic refresh will try again
+                }
+            },
+        );
     }
 
     getRoomUpdater(roomId, newRoom) {
@@ -157,58 +203,60 @@ class ShotgunContainer extends React.Component {
         const serverTimestamp = await getParisDatetimeFromAPI();
         if (typeof serverTimestamp === "number") this.clockOffset = serverTimestamp - Date.now();
 
-        await getCallApi(ROOMS_ENDPOINT, true).then(async (response) => {
-            if (response.status === 400) this.setState({ error: true, loading: false });
-            else {
-                const rooms = (await response.json()).data;
+        await getCallApi(ROOMS_ENDPOINT, true)
+            .then(async (response) => {
+                if (!response.ok) this.setState({ error: true, loading: false });
+                else {
+                    const rooms = (await response.json()).data;
 
-                const RoomFct = (room) => {
-                    const roomName = room.name;
+                    const RoomFct = (room) => {
+                        const roomName = room.name;
 
-                    const roomId = rooms.find((room) => room.text === roomName)._id;
-                    roomsIndexed[roomId] = Object.assign(roomsIndexed[roomId], room);
+                        const roomId = rooms.find((room) => room.text === roomName)._id;
+                        roomsIndexed[roomId] = Object.assign(roomsIndexed[roomId], room);
 
-                    return roomId;
-                };
+                        return roomId;
+                    };
 
-                const floorFct = (floor) => {
-                    return Object.assign(floor, { rooms: floor.rooms.map(RoomFct) });
-                };
+                    const floorFct = (floor) => {
+                        return Object.assign(floor, { rooms: floor.rooms.map(RoomFct) });
+                    };
 
-                let roomsIndexed = rooms.reduce((acc, room) => ({ ...acc, [room._id]: room }), {});
+                    let roomsIndexed = rooms.reduce(
+                        (acc, room) => ({ ...acc, [room._id]: room }),
+                        {},
+                    );
 
-                this.updateState(
-                    [
-                        {
-                            villaLesGenets: Object.assign(this.state.villaLesGenets, {
-                                floors: this.state.villaLesGenets.floors.map(floorFct),
+                    this.updateState(
+                        [
+                            {
+                                villaLesGenets: Object.assign(this.state.villaLesGenets, {
+                                    floors: this.state.villaLesGenets.floors.map(floorFct),
+                                }),
+                                roomsIndexed: roomsIndexed,
+                            },
+                        ],
+                        () =>
+                            this.intervalFunction(() => {
+                                this.refrechInterval = setInterval(
+                                    this.intervalFunction,
+                                    INTERVAL_DURATION,
+                                );
                             }),
-                            roomsIndexed: roomsIndexed,
-                        },
-                    ],
-                    () =>
-                        this.intervalFunction(() => {
-                            this.refrechInterval = setInterval(
-                                this.intervalFunction,
-                                INTERVAL_DURATION,
-                            );
-                        }),
-                );
-            }
-        });
+                    );
+                }
+            })
+            // Network down: say it rather than loading forever
+            .catch(() => this.setState({ error: true, loading: false }));
     }
 
     componentWillUnmount() {
         clearInterval(this.refrechInterval);
+        clearTimeout(this.flashTimeout);
     }
 
-    async createShotgun(event, roomId) {
-        ////////////////////////////////////////////////////////////////////////
-        ////// set state as loading while waiting for query results ////////////
-        ////////////////////////////////////////////////////////////////////////
-        let roomUpdater = this.getRoomUpdater(roomId, { status: ROOM_STATUS_LOADING });
-
-        this.updateState([roomUpdater], async () => {
+    createShotgun(event, roomId) {
+        this.runAction(roomId, async () => {
             // Trying to shotgun it
             const shotgunServerUpdate = await postCallApi(
                 getShotgunRoomUrl(roomId),
@@ -217,39 +265,32 @@ class ShotgunContainer extends React.Component {
             );
 
             if (shotgunServerUpdate.status === 200) {
-                ////////////////////////////////////////////////////////////////////
                 ////// preShotgunConfirmed /////////////////////////////////////////
-                ////////////////////////////////////////////////////////////////////
-
                 const shotgunResult = await shotgunServerUpdate.json();
                 const usersUpdater = await this.getUsersUpdater();
 
-                roomUpdater = this.getRoomUpdater(roomId, { status: ROOM_STATUS_PRESHOTGUNNED });
+                const roomUpdater = this.getRoomUpdater(roomId, {
+                    status: ROOM_STATUS_PRESHOTGUNNED,
+                });
 
                 // And update the shotgunId, the users and the room
                 this.updateState([
-                    { shotgunId: shotgunResult.data._id },
+                    { shotgunId: shotgunResult.data._id, flash: null },
                     usersUpdater,
                     roomUpdater,
                 ]);
             } else {
-                ////////////////////////////////////////////////////////////////////
                 ////// preShotgun denied //////////////////////////////////////////
-                ////////////////////////////////////////////////////////////////////
-
                 // The shotgun was denied, several possible reasons, may need to elaborate in the future.
-                alert("Cette pièce n'est plus disponible, ou tu as déjà shotgun.");
+                this.showFlash("Cette pièce n'est plus disponible, ou tu as déjà shotgun.");
             }
-            await this.intervalFunction();
         });
     }
 
-    async addPersonsInShotgun(roomId, roommatesIds = []) {
+    addPersonsInShotgun(roomId, roommatesIds = []) {
         const shotgunId = this.state.shotgunId;
 
-        let roomUpdater = this.getRoomUpdater(roomId, { status: ROOM_STATUS_LOADING });
-
-        this.updateState([roomUpdater], async () => {
+        this.runAction(roomId, async () => {
             // Trying to complete the shotgun
             const addUserToShotgun = await putCallApi(
                 getShotgunRoomUrl(roomId),
@@ -262,29 +303,24 @@ class ShotgunContainer extends React.Component {
                 const usersUpdater = await this.getUsersUpdater();
 
                 // Updating the users and the room.
-                this.updateState([usersUpdater, roomUpdater]);
+                this.updateState([usersUpdater, roomUpdater, { flash: null }]);
             } else {
                 // The shotgun was denied, several possible reasons, may need to elaborate in the future.
-                alert(
-                    "Trop tard! Cette pièce est soit déjà shotgun, soit toi ou un de " +
+                this.showFlash(
+                    "Trop tard ! Cette pièce est soit déjà shotgun, soit toi ou un de " +
                         "tes camarades est déjà inscrit dans une pièce.",
                 );
             }
-            await this.intervalFunction();
         });
     }
 
-    async cancelShotgun(roomId) {
-        let roomUpdater = this.getRoomUpdater(roomId, { status: ROOM_STATUS_LOADING });
-
-        this.updateState([roomUpdater], async () => {
+    cancelShotgun(roomId) {
+        this.runAction(roomId, async () => {
             // Deletes the shotgun, or the pre-shotgun, and frees the room and everyone in it
             const cancelShotgun = await deleteCallApi(getShotgunRoomUrl(roomId), {}, true);
 
             if (cancelShotgun.status === 200) this.updateState([{ shotgunId: null }]);
-            else alert("L'annulation a échoué, recharge la page et réessaie.");
-
-            await this.intervalFunction();
+            else this.showFlash("L'annulation a échoué, recharge la page et réessaie.");
         });
     }
 
@@ -306,19 +342,28 @@ class ShotgunContainer extends React.Component {
         if (this.state.error)
             return (
                 <Notice kind="error">
-                    Erreur de chargement des pièces, tu n'aurais pas du voir ça. Vérifie ta
-                    connection internet et recharge la page.
+                    Erreur de chargement des pièces, tu n'aurais pas dû voir ça. Vérifie ta
+                    connexion internet et recharge la page.
                 </Notice>
             );
 
         return (
-            <DisplayAllFloors
-                floors={this.getFloorsToRender()}
-                userInfo={this.state.userInfo}
-                createShotgunFunction={this.createShotgun}
-                addPersonsInShotgunFunction={this.addPersonsInShotgun}
-                cancelShotgunFunction={this.cancelShotgun}
-            />
+            <>
+                <DisplayAllFloors
+                    floors={this.getFloorsToRender()}
+                    userInfo={this.state.userInfo}
+                    createShotgunFunction={this.createShotgun}
+                    addPersonsInShotgunFunction={this.addPersonsInShotgun}
+                    cancelShotgunFunction={this.cancelShotgun}
+                />
+                <div className="shotgun-toast" aria-live="assertive">
+                    {this.state.flash && (
+                        <Notice kind="error" onDismiss={this.dismissFlash}>
+                            {this.state.flash}
+                        </Notice>
+                    )}
+                </div>
+            </>
         );
     }
 }

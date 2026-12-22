@@ -580,3 +580,68 @@
     flex: none;
     color: var(--sea-500);
 }
+
+/* ---------- Bed attribution: the chrono and the hints ---------- */
+
+.sheet-timer {
+    display: flex;
+    justify-content: center;
+    margin-bottom: var(--sp-3);
+    padding: var(--sp-2) var(--sp-4);
+    border: 2px dashed #d69a1f;
+    border-radius: var(--radius-md);
+    background: var(--sun-100);
+    color: #6f4800;
+    font-weight: 700;
+    font-size: var(--fs-lg);
+    font-variant-numeric: tabular-nums;
+}
+
+.sheet-timer small {
+    font-size: inherit;
+}
+
+.beds__hint {
+    margin: 0;
+    text-align: center;
+    font-size: var(--fs-sm);
+    color: var(--ink-muted);
+}
+
+/* ---------- Errors during the shotgun: a toast above the tab bar ---------- */
+
+.shotgun-toast {
+    position: fixed;
+    z-index: 40;
+    left: var(--sp-4);
+    right: var(--sp-4);
+    bottom: calc(var(--sp-4) + var(--tabbar-h) + env(safe-area-inset-bottom));
+    max-width: 560px;
+    margin: 0 auto;
+    pointer-events: none;
+}
+
+.shotgun-toast .notice {
+    pointer-events: auto;
+    box-shadow: var(--shadow-lg);
+    animation: toast-in 260ms var(--ease-out);
+}
+
+@media (min-width: 1080px) {
+    .shotgun-toast {
+        bottom: var(--sp-6);
+    }
+}
+
+@keyframes toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .shotgun-toast .notice {
+        animation: none;
+    }
+}

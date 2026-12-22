@@ -2,6 +2,7 @@ import React from "react";
 
 import BedsMultipleDropdown from "./bedsMultipleDropdown";
 import Confetti from "./confetti";
+import PreShotgunTimer from "./preShotgunTimer";
 import { ROOM_STATUS_LOADING, ROOM_STATUS_READY } from "../constants";
 import { Button, Dialog, Notice } from "../../ui";
 
@@ -34,6 +35,20 @@ export default class ShotgunPortal extends React.Component {
 
     handleClose() {
         this.setState({ open: false, confirmingCancel: false });
+    }
+
+    componentDidUpdate(prevProps) {
+        if (!this.state.open) return;
+
+        // A room taken meanwhile closes the sheet for good: it must not pop up again later, when
+        // the room is freed
+        if (this.props.disabled && this.props.status !== ROOM_STATUS_LOADING) this.handleClose();
+        // A denied shotgun leaves the room free: the sheet goes, the error toast stays visible
+        else if (
+            prevProps.status === ROOM_STATUS_LOADING &&
+            this.props.status === ROOM_STATUS_READY
+        )
+            this.handleClose();
     }
 
     // For the owner of a pre-shotgunned or shotgunned room, confirmed in place
@@ -93,6 +108,11 @@ export default class ShotgunPortal extends React.Component {
             case "attributingBeds":
                 return (
                     <>
+                        {this.props.expiry ? (
+                            <div className="sheet-timer" role="timer">
+                                <PreShotgunTimer expiry={this.props.expiry} label="Il te reste" />
+                            </div>
+                        ) : null}
                         <p className="sheet-lead">
                             Bravo, la chambre est à toi pour l’instant ! Indique qui dort où, puis
                             confirme avant la fin du chrono.
@@ -112,14 +132,16 @@ export default class ShotgunPortal extends React.Component {
                             Validé
                         </span>
                         <p>
-                            Félicitations, tu as bien shotgun avec tes amis
-                            {this.props.friends ? "(" + this.props.friends.join(", ") + ")" : ""}.
-                            Réjouis toi de voir ton nom gravé dans le marbre sur ce site. Tu es
-                            maitenant responsable si quelqu'un veut échanger :)
+                            Félicitations, tu as bien shotgun
+                            {this.props.friends && this.props.friends.length
+                                ? " avec " + this.props.friends.join(", ")
+                                : ""}
+                            . Réjouis-toi de voir ton nom gravé dans le marbre sur ce site. Tu es
+                            maintenant responsable si quelqu'un veut échanger :)
                         </p>
                         <p className="muted small">
                             Si c'est une erreur, la personne qui a shotgun la chambre peut
-                            l'annuler, et saches que c'est pas malin!
+                            l'annuler, et sache que c'est pas malin !
                         </p>
                     </div>
                 );
@@ -132,7 +154,8 @@ export default class ShotgunPortal extends React.Component {
             case ROOM_STATUS_READY:
                 return (
                     <Notice kind="info">
-                        La chambre est libre. Ferme cette fenêtre et retente ta chance !
+                        Trop tard : le pré-shotgun a expiré et la chambre est de nouveau libre.
+                        Ferme cette fenêtre et retente ta chance !
                     </Notice>
                 );
         }

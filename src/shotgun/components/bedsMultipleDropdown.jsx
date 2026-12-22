@@ -148,6 +148,9 @@ class BedsMultipleDropdown extends React.Component {
                 >
                     Confirmer
                 </Button>
+                {submitDisabled && (
+                    <p className="beds__hint">Attribue toutes les places pour pouvoir confirmer.</p>
+                )}
             </form>
         );
     }

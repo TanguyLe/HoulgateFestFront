@@ -105,7 +105,9 @@ export const Dialog = ({
         if (!dialog) return;
         if (open && !dialog.open) {
             dialog.showModal();
-            const target = dialog.querySelector("[data-autofocus]");
+            // The panel itself by default, not the close button: no stray focus ring on open
+            const target =
+                dialog.querySelector("[data-autofocus]") || dialog.querySelector(".dialog__panel");
             if (target) target.focus();
         }
         if (!open && dialog.open) dialog.close();
@@ -134,7 +136,7 @@ export const Dialog = ({
             }}
         >
             {open && (
-                <div className="dialog__panel">
+                <div className="dialog__panel" tabIndex={-1}>
                     <div className="dialog__head">
                         {title && (
                             <h2 className="dialog__title" id={titleId}>

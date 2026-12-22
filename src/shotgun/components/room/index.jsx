@@ -140,6 +140,11 @@ class Room extends React.Component {
                         seats={this.props.seats}
                         name={this.props.name}
                         status={finalStatus}
+                        expiry={isUserRoom ? this.props.preShotgunExpiry : null}
+                        friends={[this.props.user, ...(this.props.roommates || [])]
+                            .filter((userId) => userId && userId !== currentUser._id)
+                            .map((userId) => (this.props.userInfo[userId] || {}).username)
+                            .filter(Boolean)}
                         availablePersons={availablePersons}
                         createShotgunFunction={this.props.createShotgunFunction || null}
                         addPersonsInShotgunFunction={(roommatesIds) =>
