@@ -1,4 +1,5 @@
 import React from "react";
+import { createPortal } from "react-dom";
 
 // Small, dependency-free UI kit of the site. Styles live in src/styles/ui.css.
 
@@ -187,7 +188,9 @@ export class Dialog extends React.Component {
     render() {
         const { title, children, actions, onClose, className } = this.props;
 
-        return (
+        // Rendered in <body>: inside the sticky top bar (login dialog), the bottom tab bar of the
+        // phones covered the end of the sheet
+        return createPortal(
             <div
                 className="overlay"
                 onMouseDown={(event) => {
@@ -220,7 +223,8 @@ export class Dialog extends React.Component {
                     <div className="dialog__body">{children}</div>
                     {actions && <div className="dialog__actions">{actions}</div>}
                 </div>
-            </div>
+            </div>,
+            document.body,
         );
     }
 }
