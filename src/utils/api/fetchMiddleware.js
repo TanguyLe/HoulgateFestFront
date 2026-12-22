@@ -9,12 +9,17 @@ import {
 } from "./paramsFcts";
 import { UNKNOWN_ERROR_MSG } from "../../labels";
 
-export const refreshLogin = (showAlert = true) => {
-    let creds = getCredentials();
+// The refresh in progress: a refresh token can only be used once, so the calls getting a 401 at the
+// same time (e.g. at the opening of the shotgun) all wait for the same refresh
+let pendingRefresh = null;
 
+const refreshTokens = () => {
+    if (pendingRefresh) return pendingRefresh;
+
+    let creds = getCredentials();
     let params = genPostParams({ refreshToken: creds.refreshToken });
 
-    let promise = fetch(REFRESH_LOGIN_URL, params)
+    pendingRefresh = fetch(REFRESH_LOGIN_URL, params)
         .then((response) => {
             if (!response.ok)
                 throw Error(
@@ -26,7 +31,16 @@ export const refreshLogin = (showAlert = true) => {
         .then((response) => response.json())
         .then((jsonData) => {
             login(jsonData.username, jsonData.accessToken, jsonData.refreshToken);
+        })
+        .finally(() => {
+            pendingRefresh = null;
         });
+
+    return pendingRefresh;
+};
+
+export const refreshLogin = (showAlert = true) => {
+    let promise = refreshTokens();
 
     if (showAlert) return promise.catch((error) => alert(UNKNOWN_ERROR_MSG + error));
 
@@ -34,14 +48,22 @@ export const refreshLogin = (showAlert = true) => {
 };
 
 export const autoRefreshFetch = (requestUrl, params, showAlert = true) => {
+    const sentToken = getCredentials().accessToken;
+
     return fetch(requestUrl, params).then((response) => {
-        if (!response.ok && response.status === 401)
-            return refreshLogin(showAlert)
+        if (!response.ok && response.status === 401) {
+            // Already refreshed by another call meanwhile: just try again with the new token
+            const refreshed =
+                getCredentials().accessToken !== sentToken
+                    ? Promise.resolve()
+                    : refreshLogin(showAlert);
+
+            return refreshed
                 .then(() => {
                     params = getAuthUpdatedParams(params);
                 })
                 .then(() => fetch(requestUrl, params));
-        else return response;
+        } else return response;
     });
 };
 
