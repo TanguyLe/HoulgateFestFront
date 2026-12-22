@@ -281,6 +281,14 @@ class Homepage extends React.Component {
         this.setState({ tick: this.state.tick + 1 });
     }
 
+    // The previewed dates are computed from the moment the phase was opened, not at each render,
+    // otherwise the countdowns would restart at every render
+    getPreviewAnchor(phase, now) {
+        if (!this.previewAnchor || this.previewAnchor.phase !== phase)
+            this.previewAnchor = { phase: phase, now: now };
+        return this.previewAnchor.now;
+    }
+
     renderCountdown(target, now, label, small) {
         if (target <= now) return null;
         return (
@@ -470,7 +478,7 @@ class Homepage extends React.Component {
         const phase = preview || realPhase;
         const edition =
             preview && (!realEdition || realPhase !== preview)
-                ? getPreviewEdition(preview, theme.year, now)
+                ? getPreviewEdition(preview, theme.year, this.getPreviewAnchor(preview, now))
                 : realEdition;
         const loading = !preview && editionState.status === "loading";
 

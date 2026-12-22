@@ -13,25 +13,28 @@ export default class Countdown extends React.Component {
     }
 
     componentDidMount() {
-        // update every second
+        // The server time given at mount, moved forward by the time elapsed on the client since then:
+        // counting the interval ticks instead would lag behind when the browser throttles the timers
+        // (background tab, phone screen locked), and open the shotgun late
+        const mountedAt = Date.now();
+        const serverStart = new Date(this.props.currentDatetime).getTime();
+
         this.interval = setInterval(() => {
-            let nextCurrentDatetime = new Date(this.state.currentDatetime);
-            nextCurrentDatetime.setSeconds(nextCurrentDatetime.getSeconds() + 1);
+            const nextCurrentDatetime = new Date(serverStart + Date.now() - mountedAt);
             const timeLeft = Countdown.calculateCountdown(
                 this.props.targetDatetime,
                 nextCurrentDatetime,
             );
-            timeLeft
-                ? this.setState({
-                      currentDatetime: nextCurrentDatetime,
-                      timeLeft: timeLeft,
-                  })
-                : this.stop();
-        }, 1000);
+            if (!timeLeft) this.stop();
+            else if (JSON.stringify(timeLeft) !== JSON.stringify(this.state.timeLeft))
+                this.setState({ currentDatetime: nextCurrentDatetime, timeLeft: timeLeft });
+        }, 250);
     }
 
     componentWillUnmount() {
-        this.stop();
+        // only the end of the countdown calls onTime: calling it here too made the homepage loop
+        // (onTime re-renders it with a new key, which unmounts this countdown, which calls onTime...)
+        clearInterval(this.interval);
     }
 
     static calculateCountdown(targetDatetime, currentDatetime) {
