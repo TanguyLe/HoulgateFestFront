@@ -54,6 +54,25 @@ export const Modal = ({ title, onClose, children, footer, wide, labelledBy }) =>
         const previous = document.activeElement;
         const onKey = (event) => {
             if (event.key === "Escape" && onClose) onClose();
+            // Keep the focus within the dialog
+            if (event.key === "Tab" && ref.current) {
+                const focusables = [
+                    ...ref.current.querySelectorAll(
+                        "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])",
+                    ),
+                ];
+                if (!focusables.length) return;
+                const first = focusables[0];
+                const last = focusables[focusables.length - 1];
+                const inside = ref.current.contains(document.activeElement);
+                if (event.shiftKey && (document.activeElement === first || !inside)) {
+                    event.preventDefault();
+                    last.focus();
+                } else if (!event.shiftKey && (document.activeElement === last || !inside)) {
+                    event.preventDefault();
+                    first.focus();
+                }
+            }
         };
         document.addEventListener("keydown", onKey);
         document.body.style.overflow = "hidden";
