@@ -14,7 +14,11 @@ import { getCredentials, register, unregister } from "../login/store";
 
 const CURRENT_EDITION_URL = EDITIONS_ENDPOINT + "?current=true";
 
-let editionPromise = null;
+// The request of the current edition: resolves with it (null when there's none this year), rejects
+// when it failed (API down, session expired...), in which case it is requested again next time
+let editionRequest = null;
+let editionFailed = false;
+let editionSettled = false;
 // The user the edition was requested for, to request it again for another one
 let editionFor = null;
 let listeners = [];
@@ -26,25 +30,42 @@ export const requestCurrentEdition = () => {
     const call = getCallApi(CURRENT_EDITION_URL, true, false);
 
     editionFor = getCredentials().login;
-    editionPromise = call
-        .then((response) => (response.ok ? response.json() : null))
-        .then((json) => (json && json.data) || null)
-        .catch(() => null);
-    editionPromise.then(notify);
+    editionFailed = false;
+    editionSettled = false;
+    const request = call
+        .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
+        .then((json) => (json && json.data) || null);
+    editionRequest = request;
+    request
+        .finally(() => {
+            if (editionRequest === request) editionSettled = true;
+        })
+        .catch(() => {});
+    request.then(notify, () => {
+        if (editionRequest === request) editionFailed = true;
+        notify(null);
+    });
 
     return call;
 };
 
-// Resolves with the current edition, or null when it's unknown
-export const getCurrentEdition = () => {
+// Resolves with the current edition or null when there's none, rejects when it can't be known.
+// Shared by the whole site: a single call even when several components need it at once.
+// `fresh` asks the API again unless a call is still pending (e.g. a page needing up-to-date dates).
+export const loadCurrentEdition = ({ fresh = false } = {}) => {
     const login = getCredentials().login;
+    const reusable = !editionFailed && !(fresh && editionSettled);
 
-    if (editionPromise && (!login || login === editionFor)) return editionPromise;
+    if (editionRequest && reusable && (!login || login === editionFor)) return editionRequest;
     if (!login) return Promise.resolve(null);
 
+    // Not reached when the session check of WhoAmI is pending: it has set editionRequest already
     requestCurrentEdition().catch(() => {});
-    return editionPromise;
+    return editionRequest;
 };
+
+// Resolves with the current edition, or null when it's unknown
+export const getCurrentEdition = () => loadCurrentEdition().catch(() => null);
 
 const onCurrentEdition = (listener) => {
     listeners.push(listener);
@@ -63,7 +84,7 @@ export const useCurrentEdition = () => {
         const sessionPending =
             window.localStorage.getItem("session") === "true" &&
             !getCredentials().login &&
-            !editionPromise;
+            !editionRequest;
         if (!sessionPending) getCurrentEdition().then(set);
 
         const stopListening = onCurrentEdition(set);

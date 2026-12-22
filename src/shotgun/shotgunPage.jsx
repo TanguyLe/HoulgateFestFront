@@ -1,11 +1,11 @@
 import React from "react";
 
-import { EDITIONS_ENDPOINT, PRESHOTGUN_TIMEOUT_MS } from "./constants";
+import { PRESHOTGUN_TIMEOUT_MS } from "./constants";
 import { getParisDatetimeFromAPI } from "../utils/miscFcts";
 import Countdown from "./components/countdown";
 import ShotgunController from "./components/shotgunController";
 
-import { getCallApi } from "../utils/api/fetchMiddleware";
+import { loadCurrentEdition } from "../editions/currentEdition";
 import { Callout, Loading } from "../ui";
 import { formatDateTime } from "../editions/phase";
 import "./shotgun.css";
@@ -46,24 +46,21 @@ class ShotgunPage extends React.Component {
     }
 
     async componentDidMount() {
-        this.setState({ loading: true }, async () => {
-            const editionsApiCall = await getCallApi(EDITIONS_ENDPOINT + "?current=true", true);
-            const responseJson = await editionsApiCall.json();
-            if (responseJson.data === undefined)
-                this.setState({
-                    loading: false,
-                    targetDatetime: null,
-                });
-            else {
-                const targetDatetime = responseJson.data.shotgunDate;
-                const parisDatetimeFromApi = await getParisDatetimeFromAPI();
+        let edition;
+        try {
+            // Shared with the session check of the top bar: a refresh token can only be used once
+            edition = await loadCurrentEdition({ fresh: true });
+        } catch {
+            return this.setState({ loading: false, error: true });
+        }
 
-                this.setState({
-                    loading: false,
-                    currentDatetime: new Date(parisDatetimeFromApi),
-                    targetDatetime: new Date(targetDatetime),
-                });
-            }
+        if (!edition) return this.setState({ loading: false, targetDatetime: null });
+
+        const parisDatetimeFromApi = await getParisDatetimeFromAPI();
+        this.setState({
+            loading: false,
+            currentDatetime: new Date(parisDatetimeFromApi),
+            targetDatetime: new Date(edition.shotgunDate),
         });
     }
 
@@ -72,6 +69,14 @@ class ShotgunPage extends React.Component {
 
         // This is set within webpack
         if (process.env.HAS_STARTED) return <ShotgunController />;
+
+        if (this.state.error)
+            return (
+                <Callout kind="error">
+                    Impossible de savoir quand ouvre le shotgun. Vérifie ta connexion internet et
+                    recharge la page.
+                </Callout>
+            );
 
         if (this.state.targetDatetime === null)
             return (

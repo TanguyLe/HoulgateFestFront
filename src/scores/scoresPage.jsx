@@ -1,7 +1,6 @@
 import React from "react";
 
-import { EDITIONS_ENDPOINT } from "../shotgun/constants";
-import { getCallApi } from "../utils/api/fetchMiddleware";
+import { loadCurrentEdition } from "../editions/currentEdition";
 import { Callout, Loading } from "../ui";
 
 // The scores board of the current edition, set from the editions tab of the admin interface
@@ -13,15 +12,15 @@ class ScoresPage extends React.Component {
     }
 
     componentDidMount() {
-        getCallApi(EDITIONS_ENDPOINT + "?current=true", true)
-            .then((response) => response.json())
-            .then((responseJson) =>
+        // Shared with the session check of the top bar: a refresh token can only be used once
+        loadCurrentEdition({ fresh: true })
+            .catch(() => null)
+            .then((edition) =>
                 this.setState({
                     loading: false,
-                    scoresBoardUrl: (responseJson.data && responseJson.data.scoresBoardUrl) || null,
+                    scoresBoardUrl: (edition && edition.scoresBoardUrl) || null,
                 }),
-            )
-            .catch(() => this.setState({ loading: false }));
+            );
     }
 
     renderBoard() {
