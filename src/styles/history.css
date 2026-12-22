@@ -10,12 +10,16 @@
 }
 
 @media (min-width: 720px) {
+    /* The latest poster takes a 2×2 block: the next ones line up beside it, no blank cards */
     .wall__item--featured {
         grid-column: span 2;
+        grid-row: span 2;
     }
 
     .wall__item--featured .poster-card__frame {
-        aspect-ratio: 16 / 9;
+        aspect-ratio: auto;
+        flex: 1 1 0;
+        min-height: 0;
     }
 
     .wall__item--featured .poster-card__frame img {

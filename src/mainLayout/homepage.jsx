@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import useEditionTheme from "../editions/useEditionTheme";
 import { PHASES } from "../editions/phase";
@@ -413,7 +413,8 @@ const EditionStory = ({ theme, showNotes }) => {
     );
 };
 
-const PreviewBar = ({ phase }) => (
+// Switching phase keeps the previewed edition (?theme=)
+const PreviewBar = ({ phase, year }) => (
     <nav className="preview-bar" aria-label="Aperçu des phases">
         <span className="preview-bar__label">
             <Icon name="sparkle" size={16} /> Aperçu
@@ -421,7 +422,7 @@ const PreviewBar = ({ phase }) => (
         {PHASES.map((key) => (
             <Link
                 key={key}
-                to={"/?phase=" + key}
+                to={"/?phase=" + key + (year ? "&theme=" + year : "")}
                 className={"preview-bar__link" + (key === phase ? " is-active" : "")}
                 aria-current={key === phase ? "page" : undefined}
             >
@@ -436,6 +437,7 @@ const PreviewBar = ({ phase }) => (
 
 const Homepage = () => {
     const { status, edition, theme, phase, now, isPreview } = useEditionTheme();
+    const forcedYear = new URLSearchParams(useLocation().search).get("theme");
     const session = useSession();
 
     let panel;
@@ -447,7 +449,7 @@ const Homepage = () => {
 
     return (
         <div className={"WelcomePage home home--" + phase}>
-            {isPreview && <PreviewBar phase={phase} />}
+            {isPreview && <PreviewBar phase={phase} year={forcedYear} />}
             <PosterHero theme={theme} edition={edition} />
             <div className="home__body">
                 {panel}

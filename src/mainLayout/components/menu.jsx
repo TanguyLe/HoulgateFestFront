@@ -5,6 +5,7 @@ import { Button, Dialog, Icon, btnClass } from "../../ui";
 import LogInForm from "../../login/components/forms/logInForm";
 import { logout } from "../../login/store";
 import { onLoginRequest, openLogin, useSession } from "../../login/session";
+import { initials } from "../../utils/initials";
 
 export const NAV_ITEMS = [
     { to: "/", label: "Accueil", icon: "home", end: true },
@@ -18,14 +19,6 @@ export const NAV_ITEMS = [
 
 // The thumb-friendly tabs on phones, the rest goes in the "Plus" sheet
 const TAB_KEYS = ["/", "/shotgun", "/trips", "/scores"];
-
-const initials = (name = "") =>
-    name
-        .split(/[\s._-]+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part) => part[0].toUpperCase())
-        .join("") || "?";
 
 export const Wordmark = ({ year }) => (
     <Link to="/" className="wordmark" aria-label="HoulgateFest, accueil">
