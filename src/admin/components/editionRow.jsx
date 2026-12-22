@@ -72,7 +72,7 @@ class EditionRow extends React.Component {
 
         return (
             <tr className={isCurrent ? "is-positive" : dirty && !isNew ? "is-warning" : ""}>
-                <td className="nowrap">
+                <td data-label="Année" className="nowrap">
                     <input
                         className="input input--sm"
                         name="year"
@@ -86,7 +86,7 @@ class EditionRow extends React.Component {
                     {isNew && <span className="chip chip--info admin__tag">Nouvelle</span>}
                     {isCurrent && <span className="chip chip--free admin__tag">En cours</span>}
                 </td>
-                <td>
+                <td data-label="Weekend">
                     <input
                         className="input input--sm"
                         name="weekendDate"
@@ -96,7 +96,7 @@ class EditionRow extends React.Component {
                         onChange={this.handleChange}
                     />
                 </td>
-                <td>
+                <td data-label="Shotgun">
                     <input
                         className="input input--sm"
                         name="shotgunDate"
@@ -106,7 +106,7 @@ class EditionRow extends React.Component {
                         onChange={this.handleChange}
                     />
                 </td>
-                <td>
+                <td data-label="Scores">
                     <input
                         className="input input--sm"
                         name="scoresBoardUrl"
@@ -118,7 +118,7 @@ class EditionRow extends React.Component {
                         style={{ minWidth: "14em" }}
                     />
                 </td>
-                <td className="collapsing">
+                <td className="collapsing table__actions">
                     {isNew ? (
                         <button
                             type="button"

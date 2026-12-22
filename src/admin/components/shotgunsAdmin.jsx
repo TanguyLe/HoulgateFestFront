@@ -162,7 +162,7 @@ class ShotgunsAdmin extends React.Component {
                 <h3>Shotguns en cours ({shotguns.length})</h3>
                 {shotguns.length ? (
                     <div className="table-wrap">
-                        <table className="table">
+                        <table className="table table--stack">
                             <thead>
                                 <tr>
                                     <th>Chambre</th>
@@ -175,14 +175,18 @@ class ShotgunsAdmin extends React.Component {
                             <tbody>
                                 {shotguns.map((shotgun) => (
                                     <tr key={shotgun._id}>
-                                        <td>{shotgun.room ? shotgun.room.text : "?"}</td>
-                                        <td>{shotgun.user ? shotgun.user.username : "?"}</td>
-                                        <td>
+                                        <td data-label="Chambre">
+                                            {shotgun.room ? shotgun.room.text : "?"}
+                                        </td>
+                                        <td data-label="Propriétaire">
+                                            {shotgun.user ? shotgun.user.username : "?"}
+                                        </td>
+                                        <td data-label="Colocataires">
                                             {shotgun.roommates
                                                 .map((roommate) => roommate.username)
                                                 .join(", ") || "—"}
                                         </td>
-                                        <td className="nowrap">
+                                        <td data-label="Statut" className="nowrap">
                                             {shotgun.status === "shotgunned" ? (
                                                 <span className="chip chip--free">Shotgun</span>
                                             ) : (
@@ -191,7 +195,7 @@ class ShotgunsAdmin extends React.Component {
                                                 </span>
                                             )}
                                         </td>
-                                        <td className="nowrap">
+                                        <td className="nowrap table__actions">
                                             <div className="row admin__actions">
                                                 <button
                                                     type="button"

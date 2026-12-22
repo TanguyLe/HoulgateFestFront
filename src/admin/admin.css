@@ -30,6 +30,86 @@
     width: auto;
 }
 
+.admin .switch {
+    vertical-align: middle;
+}
+
+/* Phones: each row becomes a small card, every value with its column's name */
+@media (max-width: 759px) {
+    .admin .table-wrap {
+        border: 0;
+        background: none;
+        overflow: visible;
+    }
+
+    .table--stack thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+    }
+
+    .table--stack,
+    .table--stack tbody {
+        display: block;
+    }
+
+    .table--stack tr {
+        display: block;
+        margin-bottom: var(--sp-3);
+        padding: var(--sp-2) var(--sp-3);
+        border: 2px solid var(--c-ink);
+        border-radius: var(--r-md);
+        background: var(--c-surface);
+        box-shadow: 0 3px 0 var(--c-ink);
+    }
+
+    .table--stack td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--sp-3);
+        padding: var(--sp-2) 0;
+        width: auto !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        text-align: right;
+    }
+
+    .table--stack td[data-label]::before {
+        content: attr(data-label);
+        flex-shrink: 0;
+        font-family: var(--font-display);
+        font-weight: 600;
+        color: var(--c-ink-soft);
+        text-align: left;
+    }
+
+    .table--stack .table__title {
+        justify-content: flex-start;
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: var(--fs-md);
+        text-align: left;
+    }
+
+    .table--stack .table__actions {
+        justify-content: flex-end;
+        border-bottom: 0;
+    }
+
+    .table--stack .table__actions > .row {
+        justify-content: flex-end;
+    }
+
+    .table--stack .input--sm {
+        flex: 0 1 60%;
+        min-width: 0 !important;
+        width: 60% !important;
+    }
+}
+
 .admin .btn--icon.btn--sm {
     width: 36px;
     min-height: 36px;

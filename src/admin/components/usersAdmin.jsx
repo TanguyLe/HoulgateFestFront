@@ -145,7 +145,7 @@ class UsersAdmin extends React.Component {
                     </Callout>
                 )}
                 <div className="table-wrap">
-                    <table className="table">
+                    <table className="table table--stack">
                         <thead>
                             <tr>
                                 <th>Utilisateur</th>
@@ -166,7 +166,7 @@ class UsersAdmin extends React.Component {
                                         key={user._id}
                                         className={user.activated ? "" : "is-negative"}
                                     >
-                                        <td>
+                                        <td className="table__title">
                                             {user.username}
                                             {isMe && (
                                                 <span className="chip chip--plain admin__tag">
@@ -174,8 +174,8 @@ class UsersAdmin extends React.Component {
                                                 </span>
                                             )}
                                         </td>
-                                        <td>{user.email}</td>
-                                        <td className="nowrap">
+                                        <td data-label="Email">{user.email}</td>
+                                        <td data-label="Activé" className="nowrap">
                                             <div className="row admin__actions">
                                                 <Switch
                                                     label={"Compte de " + user.username + " activé"}
@@ -201,7 +201,7 @@ class UsersAdmin extends React.Component {
                                                 )}
                                             </div>
                                         </td>
-                                        <td className="nowrap">
+                                        <td data-label="Admin" className="nowrap">
                                             <Switch
                                                 label={user.username + " administrateur"}
                                                 checked={user.isAdmin}
@@ -216,7 +216,7 @@ class UsersAdmin extends React.Component {
                                                 }
                                             />
                                         </td>
-                                        <td>{shotgunCell(user)}</td>
+                                        <td data-label="Shotgun">{shotgunCell(user)}</td>
                                     </tr>
                                 );
                             })}

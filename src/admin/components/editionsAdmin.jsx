@@ -111,7 +111,7 @@ class EditionsAdmin extends React.Component {
                     </Callout>
                 )}
                 <div className="table-wrap">
-                    <table className="table">
+                    <table className="table table--stack">
                         <thead>
                             <tr>
                                 <th>Année</th>
