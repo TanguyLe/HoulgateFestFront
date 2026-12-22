@@ -52,8 +52,12 @@ class BedsMultipleDropdown extends React.Component {
     }
 
     submit(event) {
-        this.props.onSubmit(this.state.beds.slice(1, this.state.beds.length));
         event.preventDefault();
+        // Sent once: a double click must not send the roommates twice
+        if (this.submitted || this.state.beds.indexOf("") !== -1) return;
+        this.submitted = true;
+        this.setState({ submitting: true });
+        this.props.onSubmit(this.state.beds.slice(1, this.state.beds.length));
     }
 
     static getDerivedStateFromProps(props, state) {
@@ -152,9 +156,9 @@ class BedsMultipleDropdown extends React.Component {
                 <button
                     type="submit"
                     className={"btn btn--block btn--lg " + (submitDisabled ? "" : "btn--success")}
-                    disabled={submitDisabled}
+                    disabled={submitDisabled || this.state.submitting}
                 >
-                    Confirmer
+                    {this.state.submitting ? "Envoi..." : "Confirmer"}
                 </button>
             </form>
         );

@@ -57,10 +57,13 @@ class Room extends React.Component {
         return user ? user.username : "?";
     }
 
-    renderOccupants() {
-        const occupants = [this.props.user, ...(this.props.roommates || [])]
+    getOccupants() {
+        return [this.props.user, ...(this.props.roommates || [])]
             .filter(Boolean)
             .map((userId) => this.getUsername(userId));
+    }
+
+    renderOccupants(occupants) {
         const emptySeats = Math.max(0, this.props.seats - occupants.length);
 
         return (
@@ -117,13 +120,13 @@ class Room extends React.Component {
          * Logic here is rather simple in the end :
          * 1) Room is shotgunned
          *  a. By the user => Successful green button
-         *  b. By someone else => Disabled red button
+         *  b. By someone else => No button, the chip says it
          * 2) Room is preShotgunned
          *  a. By the user => Encouraging blue button
-         *  b. By someone else => Disabled orange button
+         *  b. By someone else => No button, the chip says it
          * 3) Room is loading => Disabled grey button
          * 4) Room is ready (means empty)
-         *  a. User is taken => Disabled blue button
+         *  a. User is taken => A short note instead of the button
          *  b. User is free => Enable blue button
          */
 
@@ -135,7 +138,8 @@ class Room extends React.Component {
                 cardState = "mine";
             } else {
                 buttonType = "red";
-                content = "Déjà shotgun";
+                // The chip says it already
+                content = "";
                 disable = true;
                 cardState = "taken";
             }
@@ -146,7 +150,7 @@ class Room extends React.Component {
                 cardState = "minePending";
             } else {
                 buttonType = "orange";
-                content = "Shotgun en cours...";
+                content = "";
                 disable = true;
                 cardState = "pending";
             }
@@ -159,24 +163,32 @@ class Room extends React.Component {
             // Remaining state is readyForShotgun, the case where no shotgun
             // is ongoing for the user is handled by the default
             disable = true;
+            content = "Tu as déjà ton lit ailleurs 😉";
             cardState = "locked";
         }
 
         const look = CARD_STATES[cardState];
+        const occupants = this.getOccupants();
 
         return (
-            <article className={"room-card room-card--" + cardState} aria-label={this.props.name}>
+            <article
+                id={"room-" + roomId}
+                className={"room-card room-card--" + cardState}
+                aria-label={this.props.name}
+            >
                 <header className="room-card__head">
                     <span className="room-card__emoji emoji" aria-hidden="true">
                         {ROOM_EMOJIS[this.props.type] || "🛏️"}
                     </span>
                     <div className="room-card__titles">
                         <h3 className="room-card__name">{this.props.name}</h3>
-                        <span className="room-card__capacity">{this.props.seats} places</span>
+                        <div className="room-card__meta">
+                            <span className={"chip chip--" + look.chip}>{look.label}</span>
+                            <span className="room-card__capacity">{this.props.seats} places</span>
+                        </div>
                     </div>
-                    <span className={"chip chip--" + look.chip}>{look.label}</span>
                 </header>
-                {this.renderOccupants()}
+                {this.renderOccupants(occupants)}
                 {roomStatus === ROOM_STATUS_PRESHOTGUNNED && this.props.preShotgunExpiry ? (
                     <PreShotgunTimer
                         expiry={this.props.preShotgunExpiry}
@@ -193,6 +205,8 @@ class Room extends React.Component {
                         seats={this.props.seats}
                         name={this.props.name}
                         status={finalStatus}
+                        occupants={occupants}
+                        preShotgunExpiry={this.props.preShotgunExpiry}
                         availablePersons={availablePersons}
                         createShotgunFunction={this.props.createShotgunFunction || null}
                         addPersonsInShotgunFunction={(roommatesIds) =>

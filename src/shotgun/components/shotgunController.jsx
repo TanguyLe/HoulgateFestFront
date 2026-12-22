@@ -61,7 +61,9 @@ class ShotgunContainer extends React.Component {
          */
         const currentRoom = this.state.roomsIndexed[roomId];
         return Object.assign({
-            roomsIndexed: Object.assign(this.state.roomsIndexed, {
+            // A new object: mutating the state would hide the change from shouldComponentUpdate,
+            // and the room would never show its loading state
+            roomsIndexed: Object.assign({}, this.state.roomsIndexed, {
                 [roomId]: Object.assign({}, currentRoom, newRoom),
             }),
         });

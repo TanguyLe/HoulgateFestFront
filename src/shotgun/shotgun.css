@@ -94,6 +94,10 @@
     }
 }
 
+.shotgun-mine {
+    margin-bottom: var(--sp-5);
+}
+
 /* ---------------------------------------------------------------- Room cards */
 
 .room-card {
@@ -127,6 +131,15 @@
 .room-card--pending {
     --room-bg: var(--c-pending-soft);
     --room-edge: #8a5300;
+}
+
+.room-card--pending .chip,
+.room-card--minePending .chip {
+    background: var(--c-surface);
+}
+
+.room-card {
+    scroll-margin: 96px;
 }
 
 .room-card--taken {
@@ -164,9 +177,8 @@
 
 .room-card__head {
     display: flex;
-    flex-wrap: wrap;
     align-items: flex-start;
-    gap: var(--sp-2) var(--sp-3);
+    gap: var(--sp-3);
 }
 
 .room-card__emoji {
@@ -191,6 +203,21 @@
     font-size: var(--fs-lg);
     line-height: 1.2;
     overflow-wrap: break-word;
+}
+
+.room-card__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-1) var(--sp-2);
+    margin-top: var(--sp-1);
+}
+
+.room-card__status {
+    margin: auto 0 0;
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    color: var(--c-ink-soft);
 }
 
 .room-card__capacity {
@@ -232,8 +259,23 @@
 }
 
 .room-card__action {
+    margin-top: auto;
     white-space: normal;
     text-align: center;
+}
+
+/* Phones: every room in one column, as compact as possible to find the right one fast */
+@media (max-width: 560px) {
+    .room-card {
+        gap: var(--sp-2);
+        padding: var(--sp-3);
+    }
+
+    .room-card__emoji {
+        width: 36px;
+        height: 36px;
+        font-size: 1.1rem;
+    }
 }
 
 .btn--pending {
@@ -282,6 +324,22 @@
         grid-template-columns: 1fr;
         gap: var(--sp-1);
     }
+}
+
+.shotgun-sheet .room-card__timer {
+    align-self: flex-start;
+    display: inline-block;
+    margin-bottom: var(--sp-3);
+    background: var(--c-mine-soft);
+}
+
+.shotgun-success__people {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--sp-2);
+    margin-bottom: var(--sp-3);
+    font-weight: 700;
 }
 
 .shotgun-sheet__cancel {

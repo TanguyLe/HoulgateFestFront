@@ -1,8 +1,9 @@
 import React from "react";
 
 import BedsMultipleDropdown from "./bedsMultipleDropdown";
-import { ROOM_STATUS_READY } from "../constants";
-import { Callout, Confetti, Loading, Modal } from "../../ui";
+import PreShotgunTimer from "./preShotgunTimer";
+import { ROOM_STATUS_LOADING, ROOM_STATUS_READY } from "../constants";
+import { AvatarStack, Callout, Confetti, Loading, Modal } from "../../ui";
 
 // The colors of the room's button, named after the former Semantic UI ones
 const BUTTON_CLASSES = {
@@ -33,6 +34,12 @@ export default class ShotgunPortal extends React.Component {
 
     handleClose() {
         this.setState({ open: false, confirmingCancel: false });
+    }
+
+    componentDidUpdate() {
+        // The room was lost (taken by someone else...): don't reopen the dialog if it frees up later
+        if (this.state.open && this.props.disabled && this.props.status !== ROOM_STATUS_LOADING)
+            this.handleClose();
     }
 
     // For the owner of a pre-shotgunned or shotgunned room. Confirmed in place, within the dialog.
@@ -92,11 +99,19 @@ export default class ShotgunPortal extends React.Component {
                 return <Loading emoji="🏃">Shotgun en cours...</Loading>;
             case "attributingBeds":
                 return (
-                    <BedsMultipleDropdown
-                        numberOfBeds={this.props.seats}
-                        availablePersons={this.props.availablePersons}
-                        onSubmit={this.props.addPersonsInShotgunFunction}
-                    />
+                    <>
+                        {this.props.preShotgunExpiry && (
+                            <PreShotgunTimer
+                                expiry={this.props.preShotgunExpiry}
+                                label="Il te reste"
+                            />
+                        )}
+                        <BedsMultipleDropdown
+                            numberOfBeds={this.props.seats}
+                            availablePersons={this.props.availablePersons}
+                            onSubmit={this.props.addPersonsInShotgunFunction}
+                        />
+                    </>
                 );
             case "shotgunSuccessful":
                 return (
@@ -106,15 +121,19 @@ export default class ShotgunPortal extends React.Component {
                             🎉
                         </div>
                         <p className="shotgun-success__title">Shotgun réussi !</p>
+                        {this.props.occupants && this.props.occupants.length > 0 && (
+                            <div className="shotgun-success__people">
+                                <AvatarStack names={this.props.occupants} />
+                                <span className="small">{this.props.occupants.join(", ")}</span>
+                            </div>
+                        )}
                         <p>
-                            Félicitations, tu as bien shotgun avec tes amis
-                            {this.props.friends ? "(" + this.props.friends.join(", ") + ")" : ""}.
-                            Réjouis toi de voir ton nom gravé dans le marbre sur ce site. Tu es
-                            maitenant responsable si quelqu'un veut échanger :)
+                            Félicitations, ton nom est gravé dans le marbre de ce site ! Tu es
+                            maintenant responsable si quelqu'un veut échanger :)
                         </p>
                         <p className="small muted">
                             Si c'est une erreur, la personne qui a shotgun la chambre peut
-                            l'annuler, et saches que c'est pas malin!
+                            l'annuler. Mais sache que c'est pas malin !
                         </p>
                     </div>
                 );
@@ -136,25 +155,32 @@ export default class ShotgunPortal extends React.Component {
     }
 
     render() {
-        const directShotgun = this.props.status === ROOM_STATUS_READY;
-        const open = !this.props.disabled && this.state.open;
+        const { status, disabled } = this.props;
+        const directShotgun = status === ROOM_STATUS_READY;
+        // Kept open while the room loads, so the shotgun in progress shows in the dialog
+        const open = this.state.open && (!disabled || status === ROOM_STATUS_LOADING);
 
         return (
             <>
-                <button
-                    type="button"
-                    className={
-                        "btn btn--block room-card__action " +
-                        (BUTTON_CLASSES[this.props.buttonType] || "")
-                    }
-                    disabled={this.props.disabled || this.state.open}
-                    onClick={(...args) => {
-                        if (directShotgun) this.props.createShotgunFunction(...args);
-                        this.handleOpen();
-                    }}
-                >
-                    {this.props.content}
-                </button>
+                {disabled && status !== ROOM_STATUS_LOADING ? (
+                    // Nothing to do with this room: at most a quiet label rather than a dead button
+                    this.props.content && <p className="room-card__status">{this.props.content}</p>
+                ) : (
+                    <button
+                        type="button"
+                        className={
+                            "btn btn--block room-card__action " +
+                            (BUTTON_CLASSES[this.props.buttonType] || "")
+                        }
+                        disabled={disabled || this.state.open}
+                        onClick={(...args) => {
+                            if (directShotgun) this.props.createShotgunFunction(...args);
+                            this.handleOpen();
+                        }}
+                    >
+                        {this.props.content}
+                    </button>
+                )}
                 {open && (
                     <Modal
                         title={
@@ -166,8 +192,8 @@ export default class ShotgunPortal extends React.Component {
                         onClose={this.handleClose}
                     >
                         <div className="shotgun-sheet">
-                            {this.getMessage(this.props.status)}
-                            {this.getCancelButtons(this.props.status)}
+                            {this.getMessage(status)}
+                            {this.getCancelButtons(status)}
                         </div>
                     </Modal>
                 )}
