@@ -782,13 +782,6 @@ textarea.input {
     text-transform: uppercase;
 }
 
-.avatar--empty {
-    --av-bg: transparent;
-    --av-ink: var(--muted);
-    border-style: dashed;
-    border-color: var(--muted);
-}
-
 /* ---------- Iframe frame ---------- */
 
 .frame {

@@ -43,18 +43,12 @@ class RoomBasis extends React.Component {
                             <Avatar name={username} />
                         </li>
                     ))}
-                    {isTaken &&
-                        Array.from({ length: free }, (_, index) => (
-                            <li key={"free" + index}>
-                                <Avatar empty />
-                            </li>
-                        ))}
-                    {!isTaken &&
-                        Array.from({ length: seats }, (_, index) => (
-                            <li key={"seat" + index}>
-                                <span className="room__bed" aria-hidden="true" />
-                            </li>
-                        ))}
+                    {/* the places left: a completed shotgun can't be joined, so no "+" */}
+                    {Array.from({ length: isTaken ? free : seats }, (_, index) => (
+                        <li key={"seat" + index}>
+                            <span className="room__bed" aria-hidden="true" />
+                        </li>
+                    ))}
                 </ul>
                 {isTaken && (
                     <p className="room__who">

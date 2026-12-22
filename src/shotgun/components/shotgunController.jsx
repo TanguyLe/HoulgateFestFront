@@ -42,6 +42,8 @@ class ShotgunContainer extends React.Component {
             shotgunId: null,
             userInfo: {},
             roomsIndexed: {},
+            // error message of the last shotgun action, shown in a banner (instead of a blocking alert)
+            flash: null,
         };
 
         // Server time minus client time, so the pre-shotgun expiries don't depend on the client's clock
@@ -52,6 +54,18 @@ class ShotgunContainer extends React.Component {
         this.createShotgun = this.createShotgun.bind(this);
         this.intervalFunction = this.intervalFunction.bind(this);
         this.updateState = this.updateState.bind(this);
+        this.dismissFlash = this.dismissFlash.bind(this);
+    }
+
+    showFlash(message) {
+        clearTimeout(this.flashTimeout);
+        this.setState({ flash: message });
+        this.flashTimeout = setTimeout(this.dismissFlash, 8000);
+    }
+
+    dismissFlash() {
+        clearTimeout(this.flashTimeout);
+        this.setState({ flash: null });
     }
 
     getRoomUpdater(roomId, newRoom) {
@@ -59,12 +73,14 @@ class ShotgunContainer extends React.Component {
          * Returns an updater for the roomsIndexed particularly to change one room.
          * It is an object to be used with the updateState method.
          */
+        // A new object: mutating the state in place would hide the change from shouldComponentUpdate,
+        // and the "loading" status would never be rendered
         const currentRoom = this.state.roomsIndexed[roomId];
-        return Object.assign({
-            roomsIndexed: Object.assign(this.state.roomsIndexed, {
+        return {
+            roomsIndexed: Object.assign({}, this.state.roomsIndexed, {
                 [roomId]: Object.assign({}, currentRoom, newRoom),
             }),
-        });
+        };
     }
 
     async getUsersUpdater() {
@@ -105,6 +121,8 @@ class ShotgunContainer extends React.Component {
                 return Object.assign({}, room, {
                     status: ROOM_STATUS_READY,
                     user: "",
+                    // a cancelled or expired shotgun must not leave its roommates in the room
+                    roommates: [],
                     preShotgunExpiry: null,
                 });
 
@@ -200,6 +218,7 @@ class ShotgunContainer extends React.Component {
 
     componentWillUnmount() {
         clearInterval(this.refrechInterval);
+        clearTimeout(this.flashTimeout);
     }
 
     async createShotgun(event, roomId) {
@@ -208,7 +227,7 @@ class ShotgunContainer extends React.Component {
         ////////////////////////////////////////////////////////////////////////
         let roomUpdater = this.getRoomUpdater(roomId, { status: ROOM_STATUS_LOADING });
 
-        this.updateState([roomUpdater], async () => {
+        this.updateState([roomUpdater, { flash: null }], async () => {
             // Trying to shotgun it
             const shotgunServerUpdate = await postCallApi(
                 getShotgunRoomUrl(roomId),
@@ -238,7 +257,10 @@ class ShotgunContainer extends React.Component {
                 ////////////////////////////////////////////////////////////////////
 
                 // The shotgun was denied, several possible reasons, may need to elaborate in the future.
-                alert("Cette pièce n'est plus disponible, ou tu as déjà shotgun.");
+                this.showFlash(
+                    "Raté ! Quelqu'un a été plus rapide sur cette chambre (ou tu as déjà shotgun). " +
+                        "Fonce sur une autre !",
+                );
             }
             await this.intervalFunction();
         });
@@ -265,9 +287,9 @@ class ShotgunContainer extends React.Component {
                 this.updateState([usersUpdater, roomUpdater]);
             } else {
                 // The shotgun was denied, several possible reasons, may need to elaborate in the future.
-                alert(
-                    "Trop tard! Cette pièce est soit déjà shotgun, soit toi ou un de " +
-                        "tes camarades est déjà inscrit dans une pièce.",
+                this.showFlash(
+                    "Trop tard ! Cette pièce est soit déjà shotgun, soit toi ou un de tes " +
+                        "camarades est déjà inscrit dans une pièce.",
                 );
             }
             await this.intervalFunction();
@@ -282,7 +304,7 @@ class ShotgunContainer extends React.Component {
             const cancelShotgun = await deleteCallApi(getShotgunRoomUrl(roomId), {}, true);
 
             if (cancelShotgun.status === 200) this.updateState([{ shotgunId: null }]);
-            else alert("L'annulation a échoué, recharge la page et réessaie.");
+            else this.showFlash("L'annulation a échoué, recharge la page et réessaie.");
 
             await this.intervalFunction();
         });
@@ -312,13 +334,20 @@ class ShotgunContainer extends React.Component {
             );
 
         return (
-            <DisplayAllFloors
-                floors={this.getFloorsToRender()}
-                userInfo={this.state.userInfo}
-                createShotgunFunction={this.createShotgun}
-                addPersonsInShotgunFunction={this.addPersonsInShotgun}
-                cancelShotgunFunction={this.cancelShotgun}
-            />
+            <>
+                {this.state.flash && (
+                    <Notice type="error" className="shotgun__flash" onDismiss={this.dismissFlash}>
+                        {this.state.flash}
+                    </Notice>
+                )}
+                <DisplayAllFloors
+                    floors={this.getFloorsToRender()}
+                    userInfo={this.state.userInfo}
+                    createShotgunFunction={this.createShotgun}
+                    addPersonsInShotgunFunction={this.addPersonsInShotgun}
+                    cancelShotgunFunction={this.cancelShotgun}
+                />
+            </>
         );
     }
 }

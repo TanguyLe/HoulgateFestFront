@@ -128,17 +128,12 @@ export const getInitials = (name) => {
     return String(name).trim().slice(0, 2).toUpperCase();
 };
 
-export const Avatar = ({ name, empty, title }) =>
-    empty ? (
-        <span className="avatar avatar--empty" title={title || "Place libre"} aria-hidden="true">
-            +
-        </span>
-    ) : (
-        <span className="avatar" title={name}>
-            <span aria-hidden="true">{getInitials(name)}</span>
-            <span className="visually-hidden">{name}</span>
-        </span>
-    );
+export const Avatar = ({ name }) => (
+    <span className="avatar" title={name}>
+        <span aria-hidden="true">{getInitials(name)}</span>
+        <span className="visually-hidden">{name}</span>
+    </span>
+);
 
 const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 

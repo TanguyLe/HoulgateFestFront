@@ -2,6 +2,7 @@ import React from "react";
 
 import BedsMultipleDropdown from "./bedsMultipleDropdown";
 import Confetti from "./confetti";
+import PreShotgunTimer from "./preShotgunTimer";
 import { ROOM_STATUS_READY } from "../constants";
 import { Dialog, Loading, Notice, cx } from "../../ui";
 
@@ -34,8 +35,10 @@ export default class ShotgunPortal extends React.Component {
 
         // the shotgun just went through while the sheet is open: party time
         if (status === "shotgunSuccessful") this.setState({ celebrate: true });
-        // the room is free again (the shotgun was denied or cancelled): nothing left to show
-        if (status === ROOM_STATUS_READY) this.handleClose();
+        // nothing left to do here: the room is free again (the shotgun was denied or cancelled),
+        // or someone else got it
+        if (status === ROOM_STATUS_READY || (this.props.disabled && status !== "loading"))
+            this.handleClose();
     }
 
     handleOpen() {
@@ -101,25 +104,34 @@ export default class ShotgunPortal extends React.Component {
                 return <Loading>Shotgun en cours...</Loading>;
             case "attributingBeds":
                 return (
-                    <BedsMultipleDropdown
-                        numberOfBeds={this.props.seats}
-                        availablePersons={this.props.availablePersons}
-                        onSubmit={this.props.addPersonsInShotgunFunction}
-                    />
+                    <>
+                        {this.props.preShotgunExpiry ? (
+                            <PreShotgunTimer
+                                className="sheet__timer"
+                                expiry={this.props.preShotgunExpiry}
+                                label="Chambre bloquée pour toi encore"
+                            />
+                        ) : null}
+                        <BedsMultipleDropdown
+                            numberOfBeds={this.props.seats}
+                            availablePersons={this.props.availablePersons}
+                            onSubmit={this.props.addPersonsInShotgunFunction}
+                        />
+                    </>
                 );
             case "shotgunSuccessful":
                 return (
                     <div className="sheet__success">
                         <p className="sheet__bang display">C'est dans la poche !</p>
                         <p>
-                            Félicitations, tu as bien shotgun avec tes amis
-                            {this.props.friends ? "(" + this.props.friends.join(", ") + ")" : ""}.
-                            Réjouis toi de voir ton nom gravé dans le marbre sur ce site. Tu es
-                            maitenant responsable si quelqu'un veut échanger :)
+                            Félicitations, tu as bien shotgun
+                            {this.props.friends ? " avec " + this.props.friends.join(", ") : ""} !
+                            Réjouis-toi de voir ton nom gravé dans le marbre sur ce site. Tu es
+                            maintenant responsable si quelqu'un veut échanger :)
                         </p>
                         <p>
                             Si c'est une erreur, la personne qui a shotgun la chambre peut
-                            l'annuler, et saches que c'est pas malin!
+                            l'annuler, et sache que c'est pas malin !
                         </p>
                     </div>
                 );
@@ -135,7 +147,9 @@ export default class ShotgunPortal extends React.Component {
 
     render() {
         const directShotgun = this.props.status === ROOM_STATUS_READY;
-        const open = !this.props.disabled && this.state.open;
+        // stays open while the request is pending ("loading" rooms are disabled), so the sheet
+        // doesn't flash closed between the click and the beds attribution
+        const open = this.state.open && (!this.props.disabled || this.props.status === "loading");
 
         return (
             <>

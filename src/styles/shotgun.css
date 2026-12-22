@@ -246,6 +246,88 @@
     --btn-ink: var(--paper);
 }
 
+/* Phones: two compact cards per row, so the whole house fits in a couple of thumb scrolls */
+
+@media (max-width: 560px) {
+    .allFloors {
+        gap: var(--s-6);
+    }
+
+    .floor__rooms {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--s-2);
+    }
+
+    .room {
+        gap: var(--s-2);
+        padding: var(--s-3);
+    }
+
+    .room__head {
+        flex-direction: column-reverse;
+        gap: var(--s-1);
+    }
+
+    .room__name {
+        font-size: 1.3rem;
+    }
+
+    .room__meta {
+        font-size: var(--fs-xs);
+    }
+
+    .room__seats {
+        font-size: 1.2rem;
+    }
+
+    .room__beds {
+        gap: 4px;
+    }
+
+    .room__beds .avatar,
+    .room__bed {
+        width: 26px;
+        height: 26px;
+        font-size: 0.62rem;
+    }
+
+    .room__who {
+        font-size: var(--fs-xs);
+    }
+
+    .room__cta {
+        min-height: 44px;
+        padding-inline: var(--s-2);
+    }
+}
+
+/* Error of the last shotgun action: pinned above the bottom bar, can't be missed */
+
+.shotgun__flash {
+    position: fixed;
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: calc(var(--s-5) + var(--safe-bottom));
+    z-index: 55;
+    max-width: 40rem;
+    margin-inline: auto;
+    box-shadow: var(--shadow-hard);
+    animation: flash-in 220ms var(--ease) both;
+}
+
+@media (max-width: 860px) {
+    .shotgun__flash {
+        bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--s-3));
+    }
+}
+
+@keyframes flash-in {
+    from {
+        transform: translateY(16px);
+        opacity: 0;
+    }
+}
+
 /* Shotgun sheet */
 
 .beds {
@@ -359,11 +441,47 @@
         display: none;
     }
 
-    .sheet__bang {
+    .sheet__bang,
+    .shotgun__flash {
         animation: none;
     }
 
     .room--free:hover {
         transform: none;
     }
+}
+
+/* Pre-shotgun timer, in the beds sheet: the clock is ticking */
+
+.timer {
+    font-family: var(--font-display);
+    font-size: 1.15em;
+    font-variant-numeric: tabular-nums;
+}
+
+.sheet__timer {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s-3);
+    margin-bottom: var(--s-4);
+    padding: var(--s-2) var(--s-3);
+    border: var(--line);
+    background: var(--warn);
+    color: var(--warn-ink);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+}
+
+.sheet__timer .timer {
+    font-size: 2rem;
+    letter-spacing: 0;
+    line-height: 1;
+}
+
+.sheet__timer.is-urgent {
+    background: var(--danger);
+    color: var(--danger-ink);
 }
