@@ -219,7 +219,7 @@ class SignUpForm extends React.Component {
                         Inscription
                     </button>
                     <button type="reset" className="btn" onClick={this.handleClickReset}>
-                        Reset
+                        Effacer
                     </button>
                 </div>
                 <ErrorList
