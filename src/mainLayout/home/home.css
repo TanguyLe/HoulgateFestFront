@@ -415,6 +415,18 @@
         gap: var(--sp-3);
     }
 
+    /* No lonely half-width tile at the end */
+    .quick-link:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        align-items: center;
+        gap: var(--sp-3);
+    }
+
+    .quick-link:last-child:nth-child(odd) .quick-link__emoji {
+        margin-bottom: 0;
+    }
+
     .quick-link {
         padding: var(--sp-3);
     }
@@ -547,4 +559,63 @@
     max-width: var(--page-max);
     margin-left: auto;
     margin-right: auto;
+}
+
+/* Phones, while acting fast (shotgun) or during the weekend: a smaller poster keeps the call to
+   action above the fold */
+@media (max-width: 759px) {
+    .home--shotgun .invite__art,
+    .home--live .invite__art {
+        padding: var(--sp-4) var(--sp-4) var(--sp-5);
+    }
+
+    .home--shotgun .invite__poster,
+    .home--live .invite__poster {
+        width: min(36vw, 140px);
+    }
+
+    .home--shotgun .invite__poster--blank .emoji,
+    .home--live .invite__poster--blank .emoji {
+        font-size: 2.2rem;
+    }
+
+    .home--shotgun .invite__poster--blank,
+    .home--live .invite__poster--blank {
+        font-size: var(--fs-lg);
+    }
+
+    .home--shotgun .invite__sticker,
+    .home--live .invite__sticker {
+        bottom: var(--sp-2);
+        right: var(--sp-2);
+        font-size: var(--fs-sm);
+    }
+}
+
+/* ---------------------------------------------------------------- Who's coming */
+
+.who__people {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    list-style: none;
+    margin: var(--sp-3) 0 0;
+    padding: 0;
+}
+
+.who__person {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    padding: 3px var(--sp-3) 3px 3px;
+    border: 2px solid var(--c-line);
+    border-radius: var(--r-pill);
+    background: var(--c-surface);
+    font-weight: 700;
+    font-size: var(--fs-sm);
+    transition: transform var(--dur-fast) var(--ease-spring);
+}
+
+.who__person:hover {
+    transform: translateY(-2px) rotate(-2deg);
 }

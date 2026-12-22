@@ -202,7 +202,7 @@ const fallbackTheme = (year) => ({
     intro: [
         "L'édition " +
             year +
-            " se prépare en coulisses ! Le thème sera dévoilé bientôt : en attendant, crée ton compte et prépare-toi pour le shotgun.",
+            " se prépare en coulisses ! Le thème sera dévoilé bientôt : garde un œil sur le groupe WhatsApp de l’évènement.",
     ],
     images: [],
     signature: "Les orgas",

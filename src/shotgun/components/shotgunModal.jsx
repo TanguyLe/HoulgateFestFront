@@ -123,7 +123,9 @@ export default class ShotgunPortal extends React.Component {
                         <p className="shotgun-success__title">Shotgun réussi !</p>
                         {this.props.occupants && this.props.occupants.length > 0 && (
                             <div className="shotgun-success__people">
-                                <AvatarStack names={this.props.occupants} />
+                                <div aria-hidden="true">
+                                    <AvatarStack names={this.props.occupants} />
+                                </div>
                                 <span className="small">{this.props.occupants.join(", ")}</span>
                             </div>
                         )}

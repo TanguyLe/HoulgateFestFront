@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 
-import { AvatarStack, CountdownTiles, Spinner } from "../../ui";
+import { Avatar, CountdownTiles, Spinner } from "../../ui";
 import { openLoginDialog } from "../../login/loginDialog";
 import { SHOTGUN_GUIDE_LINK } from "../../editions/themes";
 import { PHASES, PHASE_LABELS, getTimeLeft } from "../../editions/phase";
@@ -181,6 +181,7 @@ export const QuickLinks = ({ links }) => (
 
 export const WhoIsComing = ({ people }) => {
     if (!people || !people.length) return null;
+    const sorted = people.slice().sort((a, b) => a.localeCompare(b, "fr", { sensitivity: "base" }));
 
     return (
         <section className="card card--soft who" aria-labelledby="who-title">
@@ -188,10 +189,18 @@ export const WhoIsComing = ({ people }) => {
                 <Emoji>🛌</Emoji> Ils ont déjà leur lit
             </h2>
             <p className="muted">
-                {people.length} {people.length > 1 ? "personnes ont" : "personne a"} déjà sa place à
-                la villa.
+                {people.length > 1
+                    ? people.length + " personnes ont déjà leur place à la villa."
+                    : "1 personne a déjà sa place à la villa."}
             </p>
-            <AvatarStack names={people} max={18} />
+            <ul className="who__people">
+                {sorted.map((name, index) => (
+                    <li key={name + index} className="who__person">
+                        <Avatar name={name} size="sm" decorative />
+                        {name}
+                    </li>
+                ))}
+            </ul>
         </section>
     );
 };

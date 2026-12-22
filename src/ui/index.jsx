@@ -147,7 +147,8 @@ const getAvatarColor = (name) => {
     return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
 };
 
-export const Avatar = ({ name, size, empty, title }) =>
+// `decorative` when the name is written next to it, so it isn't read twice
+export const Avatar = ({ name, size, empty, title, decorative }) =>
     empty ? (
         <span className={"avatar avatar--empty" + (size ? " avatar--" + size : "")} title={title}>
             <span aria-hidden="true">+</span>
@@ -157,8 +158,9 @@ export const Avatar = ({ name, size, empty, title }) =>
             className={"avatar" + (size ? " avatar--" + size : "")}
             style={{ "--avatar-bg": getAvatarColor(name) }}
             title={title || name}
-            aria-label={name}
-            role="img"
+            aria-label={decorative ? undefined : name}
+            aria-hidden={decorative ? "true" : undefined}
+            role={decorative ? undefined : "img"}
         >
             {getInitials(name)}
         </span>
