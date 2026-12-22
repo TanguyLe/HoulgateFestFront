@@ -24,14 +24,17 @@ export default class PreShotgunTimer extends React.Component {
     render() {
         const { secondsLeft } = this.state;
 
-        if (secondsLeft === 0) return <small>Expiré</small>;
+        const className = this.props.className;
+        const urgent = secondsLeft <= 30 ? " is-urgent" : "";
+
+        if (secondsLeft === 0) return <small className={className}>Expiré</small>;
 
         const minutes = Math.floor(secondsLeft / 60);
         const seconds = String(secondsLeft % 60).padStart(2, "0");
 
         return (
-            <small>
-                {this.props.label} {minutes}:{seconds}
+            <small className={(className || "") + urgent}>
+                {this.props.label} <span className="timer">{minutes + ":" + seconds}</span>
             </small>
         );
     }
