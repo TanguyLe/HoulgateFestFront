@@ -165,13 +165,51 @@
     color: var(--accent-strong);
 }
 
+.shotgun-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3) var(--sp-4);
+    margin: var(--sp-4) 0 var(--sp-2);
+}
+
+.filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    min-height: 40px;
+    padding: 6px 14px;
+    border: 1.5px solid var(--line-strong);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--sea-900);
+    font: inherit;
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+        background var(--dur),
+        border-color var(--dur);
+}
+
+.filter-chip:hover {
+    border-color: var(--sea-500);
+}
+
+.filter-chip.is-on {
+    border-color: var(--sea-900);
+    background: var(--sea-900);
+    color: #fff;
+}
+
 .legend {
     display: flex;
     flex-wrap: wrap;
     gap: var(--sp-2) var(--sp-4);
     list-style: none;
     padding: 0;
-    margin: var(--sp-4) 0 var(--sp-2);
+    margin: 0;
     font-size: var(--fs-sm);
     color: var(--ink-soft);
 }
@@ -643,5 +681,40 @@
 @media (prefers-reduced-motion: reduce) {
     .shotgun-toast .notice {
         animation: none;
+    }
+}
+
+/* ---------- Phones: denser cards, fewer thumbs of scrolling during the rush ---------- */
+
+@media (max-width: 559px) {
+    .rooms {
+        gap: var(--sp-3);
+    }
+
+    .room {
+        gap: var(--sp-2);
+        padding: var(--sp-3);
+        padding-top: calc(var(--sp-3) + 6px);
+    }
+
+    .room__icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+    }
+
+    .room__bed {
+        width: 28px;
+        height: 28px;
+        font-size: 0.66rem;
+    }
+
+    /* The status badge and the empty seats already say it */
+    .room__people--empty {
+        display: none;
+    }
+
+    .floor {
+        margin-top: var(--sp-5);
     }
 }

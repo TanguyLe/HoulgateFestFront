@@ -32,13 +32,14 @@ export class Floor extends React.Component {
                     </span>
                 </h2>
                 <div className="rooms">
-                    {rooms.map((room, index) => (
+                    {rooms.map((room) => (
                         <Room
                             id={room._id}
                             name={room.name}
                             type={room.type}
                             seats={room.seats}
-                            key={ROOM_GRID_STRUCT_INDEX_PREFIX + floorData.name + index}
+                            // By id, not position: the filter must not move a room's open sheet to another
+                            key={ROOM_GRID_STRUCT_INDEX_PREFIX + room._id}
                             roomStatus={room.status}
                             user={room.user}
                             roommates={room.roommates}

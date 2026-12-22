@@ -39,12 +39,31 @@ const getSummary = (floors, userInfo) => {
     return { freeSeats, totalSeats, myRoom, hasShotgun: currentUser && currentUser.hasShotgun };
 };
 
+// With the filter on, only the rooms still up for grabs, and the user's own
+const isShown = (room, myRoom) =>
+    (room.status !== ROOM_STATUS_SHOTGUNNED && room.status !== ROOM_STATUS_PRESHOTGUNNED) ||
+    (myRoom && room._id === myRoom._id);
+
 class DisplayAllFloors extends React.Component {
+    constructor() {
+        super();
+        this.state = { onlyFree: false };
+    }
+
     render() {
         const { freeSeats, totalSeats, myRoom, hasShotgun } = getSummary(
             this.props.floors,
             this.props.userInfo,
         );
+        const { onlyFree } = this.state;
+        const floors = onlyFree
+            ? this.props.floors.map((floor) => ({
+                  ...floor,
+                  rooms: floor.rooms.filter((room) => room && isShown(room, myRoom)),
+              }))
+            : this.props.floors;
+        const nothingLeft =
+            onlyFree && !floors.some((floor) => floor.rooms.some((room) => room.seats > 0));
 
         return (
             <div className="allFloors">
@@ -88,16 +107,37 @@ class DisplayAllFloors extends React.Component {
                     </p>
                 )}
 
-                <ul className="legend" aria-label="Légende">
-                    {LEGEND.map(([tone, label]) => (
-                        <li key={tone} className={"legend__item tone-" + tone}>
-                            <span className="legend__dot" aria-hidden="true" />
-                            {label}
-                        </li>
-                    ))}
-                </ul>
+                <div className="shotgun-tools">
+                    <ul className="legend" aria-label="Légende">
+                        {LEGEND.map(([tone, label]) => (
+                            <li key={tone} className={"legend__item tone-" + tone}>
+                                <span className="legend__dot" aria-hidden="true" />
+                                {label}
+                            </li>
+                        ))}
+                    </ul>
+                    <button
+                        type="button"
+                        className={"filter-chip" + (onlyFree ? " is-on" : "")}
+                        aria-pressed={onlyFree}
+                        onClick={() => this.setState({ onlyFree: !onlyFree })}
+                    >
+                        <Icon name={onlyFree ? "check" : "bed"} size={16} />
+                        Seulement les libres
+                    </button>
+                </div>
 
-                {this.props.floors.map((floor, index) => {
+                {nothingLeft && (
+                    <p className="shotgun-hint">
+                        <Icon name="info" />
+                        <span>
+                            Plus aucune chambre libre pour l’instant. Garde l’œil ouvert : un
+                            pré-shotgun non finalisé libère sa chambre au bout de 2 minutes.
+                        </span>
+                    </p>
+                )}
+
+                {floors.map((floor, index) => {
                     return (
                         <Floor
                             key={FLOOR_GRID_STRUCT_INDEX_PREFIX + index}

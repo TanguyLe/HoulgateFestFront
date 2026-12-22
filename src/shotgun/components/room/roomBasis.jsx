@@ -1,6 +1,7 @@
 import React from "react";
 
 import { Icon } from "../../../ui";
+import { initials } from "../../../utils/initials";
 import { BEDROOM_TYPE, GARDEN_TYPE, LIVING_ROOM_TYPE } from "../../constants";
 
 const TYPE_ICONS = { [BEDROOM_TYPE]: "bed", [LIVING_ROOM_TYPE]: "sofa", [GARDEN_TYPE]: "tent" };
@@ -14,14 +15,6 @@ const STATUS_LABELS = {
     mine: "Ta chambre",
     loading: "Chargement",
 };
-
-export const initials = (name = "") =>
-    name
-        .split(/[\s._-]+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((part) => part[0].toUpperCase())
-        .join("") || "?";
 
 // A room as a card: who sleeps there, how many beds are left and what can be done with it
 class RoomBasis extends React.Component {
