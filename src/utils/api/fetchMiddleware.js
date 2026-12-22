@@ -9,24 +9,37 @@ import {
 } from "./paramsFcts";
 import { UNKNOWN_ERROR_MSG } from "../../labels";
 
+// The refresh in flight, shared: a refresh token can only be used once, so calls failing together
+// (page load, shotgun refresh...) must not each send it
+let pendingRefresh = null;
+
+const doRefreshLogin = () => {
+    if (!pendingRefresh) {
+        const params = genPostParams({ refreshToken: getCredentials().refreshToken });
+
+        pendingRefresh = fetch(REFRESH_LOGIN_URL, params)
+            .then((response) => {
+                if (!response.ok)
+                    throw Error(
+                        "Erreur lors du refresh de ton login, " +
+                            "essaie de recharger la page et de te déconnecter/reconnecter.",
+                    );
+                return response;
+            })
+            .then((response) => response.json())
+            .then((jsonData) => {
+                login(jsonData.username, jsonData.accessToken, jsonData.refreshToken);
+            })
+            .finally(() => {
+                pendingRefresh = null;
+            });
+    }
+
+    return pendingRefresh;
+};
+
 export const refreshLogin = (showAlert = true) => {
-    let creds = getCredentials();
-
-    let params = genPostParams({ refreshToken: creds.refreshToken });
-
-    let promise = fetch(REFRESH_LOGIN_URL, params)
-        .then((response) => {
-            if (!response.ok)
-                throw Error(
-                    "Erreur lors du refresh de ton login, " +
-                        "essaie de recharger la page et de te déconnecter/reconnecter.",
-                );
-            return response;
-        })
-        .then((response) => response.json())
-        .then((jsonData) => {
-            login(jsonData.username, jsonData.accessToken, jsonData.refreshToken);
-        });
+    const promise = doRefreshLogin();
 
     if (showAlert) return promise.catch((error) => alert(UNKNOWN_ERROR_MSG + error));
 
